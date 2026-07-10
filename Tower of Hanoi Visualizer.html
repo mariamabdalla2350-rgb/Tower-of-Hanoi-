@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<!-- saved from url=(0056)file:///C:/Users/Maria/Downloads/hanoi_visualizer_1.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tower of Hanoi Visualizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181c;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0efe8;
+    --muted: #888784;
+    --accent: #7c6af7;
+    --accent2: #2dd4a0;
+    --disk-colors: #7c6af7, #2dd4a0, #f06a50, #f5b942, #e05ba0, #4a9eff, #a3e635, #fb923c;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(1.2rem, 3vw, 1.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.25rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 2rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .control-group label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.1);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .val {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 18px;
+  }
+
+  .stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat {
+    flex: 1;
+    min-width: 100px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 500;
+    font-family: 'Space Mono', monospace;
+    color: var(--text);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+  }
+
+  .move-label {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0.85rem 0;
+    font-family: 'Space Mono', monospace;
+    min-height: 20px;
+    letter-spacing: 0.02em;
+  }
+
+  .move-label.done { color: var(--accent2); }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s, border-color 0.15s;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  button:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.22); }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  button.primary:hover { background: #6a5ae0; border-color: #6a5ae0; }
+
+  .progress-bar {
+    width: 100%;
+    height: 3px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 2px;
+    margin: 1rem 0 1.25rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.2s;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tower of Hanoi</h1>
+<p class="subtitle">step-by-step visualizer</p>
+
+<div class="card">
+  <div class="controls-row">
+    <div class="control-group">
+      <label>Disks</label>
+      <input type="range" id="diskSlider" min="1" max="8" value="4" step="1" style="width:120px;">
+      <span class="val" id="diskCount">4</span>
+    </div>
+    <div class="control-group">
+      <label>Speed</label>
+      <input type="range" id="speedSlider" min="1" max="5" value="3" step="1" style="width:100px;">
+      <span style="font-size:12px;color:var(--muted);font-family:&#39;Space Mono&#39;,monospace;" id="speedLabel">normal</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total moves</div>
+      <div class="stat-value" id="totalMoves">15</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Current move</div>
+      <div class="stat-value" id="currentMove">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">From → To</div>
+      <div class="stat-value" id="moveDesc" style="font-size:15px;">—</div>
+    </div>
+  </div>
+
+  <canvas id="c" width="671" height="210"></canvas>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="move-label" id="moveLabel">Press Play to start</div>
+
+  <div class="btn-row">
+    <button id="btnReset">↺ Reset</button>
+    <button id="btnPrev" disabled="">‹ Prev</button>
+    <button id="btnPlay" class="primary">▶ Play</button>
+    <button id="btnNext">Next ›</button>
+    <button id="btnEnd">Skip to end</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const NAMES = ['Left', 'Middle', 'Right'];
+const DISK_COLORS = ['#7c6af7','#2dd4a0','#f06a50','#f5b942','#e05ba0','#4a9eff','#a3e635','#fb923c'];
+const DISK_COLORS_DARK = ['#3d3578','#0f6e56','#993c1d','#7a5c1e','#72244e','#0c447c','#3b6d11','#7c3a0a'];
+
+let n = 4, moves = [], stacks = [], stepIdx = 0, playing = false, timer = null;
+
+function genMoves(n, from, to, aux, out) {
+  if (n === 1) { out.push([from, to]); return; }
+  genMoves(n - 1, from, aux, to, out);
+  out.push([from, to]);
+  genMoves(n - 1, aux, to, from, out);
+}
+
+function init() {
+  moves = [];
+  genMoves(n, 0, 2, 1, moves);
+  stacks = [[], [], []];
+  for (let i = n; i >= 1; i--) stacks[0].push(i);
+  stepIdx = 0;
+  document.getElementById('totalMoves').textContent = moves.length;
+  document.getElementById('currentMove').textContent = 0;
+  document.getElementById('moveDesc').textContent = '—';
+  const ml = document.getElementById('moveLabel');
+  ml.textContent = 'Press Play to start';
+  ml.className = 'move-label';
+  document.getElementById('progressFill').style.width = '0%';
+  updateButtons();
+  draw();
+}
+
+function applyMove(idx) {
+  const [from, to] = moves[idx];
+  stacks[to].push(stacks[from].pop());
+}
+
+function undoMove(idx) {
+  const [from, to] = moves[idx];
+  stacks[from].push(stacks[to].pop());
+}
+
+function goTo(target) {
+  while (stepIdx < target) { applyMove(stepIdx); stepIdx++; }
+  while (stepIdx > target) { stepIdx--; undoMove(stepIdx); }
+  updateUI();
+  draw();
+}
+
+function updateUI() {
+  document.getElementById('currentMove').textContent = stepIdx;
+  document.getElementById('progressFill').style.width = moves.length ? (stepIdx / moves.length * 100) + '%' : '0%';
+
+  if (stepIdx > 0 && stepIdx <= moves.length) {
+    const [f, t] = moves[stepIdx - 1];
+    document.getElementById('moveDesc').textContent = NAMES[f] + ' → ' + NAMES[t];
+    const ml = document.getElementById('moveLabel');
+    if (stepIdx === moves.length) {
+      ml.textContent = '✓ Complete! All disks moved to the right stack.';
+      ml.className = 'move-label done';
+      stopPlay();
+    } else {
+      ml.textContent = 'Move ' + stepIdx + ': ' + NAMES[f] + ' → ' + NAMES[t];
+      ml.className = 'move-label';
+    }
+  } else if (stepIdx === 0) {
+    document.getElementById('moveDesc').textContent = '—';
+    const ml = document.getElementById('moveLabel');
+    ml.textContent = 'Press Play to start';
+    ml.className = 'move-label';
+  }
+  updateButtons();
+}
+
+function updateButtons() {
+  document.getElementById('btnPrev').disabled = stepIdx === 0;
+  document.getElementById('btnNext').disabled = stepIdx === moves.length;
+}
+
+function draw() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const colW = W / 3;
+  const baseH = 16;
+  const poleW = Math.max(6, W * 0.012);
+  const poleH = H - 70;
+  const baseY = H - 34;
+  const maxDiskW = colW * 0.78;
+  const minDiskW = maxDiskW * 0.2;
+  const diskH = Math.min(24, Math.floor((poleH - 10) / (n + 1)));
+
+  for (let i = 0; i < 3; i++) {
+    const cx = colW * i + colW / 2;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    roundRect(ctx, cx - colW * 0.38, baseY, colW * 0.76, baseH, 6);
+    ctx.fill();
+
+    const grad = ctx.createLinearGradient(cx - poleW/2, 0, cx + poleW/2, 0);
+    grad.addColorStop(0, 'rgba(255,255,255,0.15)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.06)');
+    ctx.fillStyle = grad;
+    roundRect(ctx, cx - poleW/2, baseY - poleH, poleW, poleH, 3);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '11px "Space Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(NAMES[i], cx, H - 10);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const cx = colW * i + colW / 2;
+    const stack = stacks[i];
+    for (let j = 0; j < stack.length; j++) {
+      const disk = stack[j];
+      const ratio = (disk - 1) / Math.max(n - 1, 1);
+      const dw = minDiskW + ratio * (maxDiskW - minDiskW);
+      const dy = baseY - (j + 1) * (diskH + 3);
+      const color = DISK_COLORS[(disk - 1) % DISK_COLORS.length];
+      const darkColor = DISK_COLORS_DARK[(disk - 1) % DISK_COLORS_DARK.length];
+
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      const dg = ctx.createLinearGradient(cx - dw/2, dy, cx + dw/2, dy + diskH);
+      dg.addColorStop(0, color);
+      dg.addColorStop(1, darkColor);
+      ctx.fillStyle = dg;
+      roundRect(ctx, cx - dw/2, dy, dw, diskH, 5);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = `bold ${Math.max(9, diskH - 8)}px "Space Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(disk, cx, dy + diskH / 2 + 4);
+    }
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+const speedLabels = ['very slow','slow','normal','fast','very fast'];
+const speedMs = [900, 500, 260, 100, 30];
+function getSpeed() { return speedMs[parseInt(document.getElementById('speedSlider').value) - 1]; }
+
+function startPlay() {
+  if (stepIdx >= moves.length) goTo(0);
+  playing = true;
+  document.getElementById('btnPlay').textContent = '⏸ Pause';
+  document.getElementById('btnPlay').className = '';
+  step();
+}
+
+function stopPlay() {
+  playing = false;
+  clearTimeout(timer);
+  document.getElementById('btnPlay').textContent = '▶ Play';
+  document.getElementById('btnPlay').className = 'primary';
+}
+
+function step() {
+  if (!playing || stepIdx >= moves.length) { stopPlay(); return; }
+  goTo(stepIdx + 1);
+  timer = setTimeout(step, getSpeed());
+}
+
+function resize() {
+  const w = canvas.parentElement.clientWidth - 48;
+  canvas.width = w;
+  canvas.height = Math.max(180, Math.min(300, n * 30 + 90));
+  draw();
+}
+
+document.getElementById('diskSlider').oninput = e => {
+  n = parseInt(e.target.value);
+  document.getElementById('diskCount').textContent = n;
+  stopPlay(); init(); resize();
+};
+
+document.getElementById('speedSlider').oninput = e => {
+  document.getElementById('speedLabel').textContent = speedLabels[parseInt(e.target.value) - 1];
+};
+
+document.getElementById('btnPlay').onclick = () => { playing ? stopPlay() : startPlay(); };
+document.getElementById('btnPrev').onclick = () => { stopPlay(); if (stepIdx > 0) goTo(stepIdx - 1); };
+document.getElementById('btnNext').onclick = () => { stopPlay(); if (stepIdx < moves.length) goTo(stepIdx + 1); };
+document.getElementById('btnReset').onclick = () => { stopPlay(); init(); };
+document.getElementById('btnEnd').onclick = () => { stopPlay(); goTo(moves.length); };
+
+window.addEventListener('resize', resize);
+resize();
+init();
+</script>
+
+
+</body></html>
